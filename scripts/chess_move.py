@@ -192,7 +192,12 @@ def draw(game: chess.pgn.Game) -> None:
     check_note = " The king is in check." if board.is_check() else ""
     # The folder exists once a game has finished; until then a link to it would lead nowhere.
     kept = 'Finished games are kept in <a href="chess/games">chess/games</a>. ' if ARCHIVE.exists() else ""
-    README.write_text(f"""<p align="center"><img src="assets/board.svg" width="400" alt="The shared chess game on this profile, {side(board)} to move"></p>
+    # GitHub keeps a picture for up to five minutes under the same address, which would show
+    # the board before the last move beside the new list of moves. So each drawing gets an
+    # address of its own: the same file, with the time it was drawn added to the address.
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
+    src = f"https://raw.githubusercontent.com/{REPO}/main/assets/board.svg?v={stamp}"
+    README.write_text(f"""<p align="center"><img src="{src}" width="400" alt="The shared chess game on this profile, {side(board)} to move"></p>
 
 **Open chess.** Anyone can make the next move, and everyone shares one game.
 
