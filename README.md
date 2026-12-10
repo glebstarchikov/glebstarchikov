@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/glebstarchikov/glebstarchikov/main/assets/board.svg?v=20261210122745" width="400" alt="The shared chess game on this profile, black to move"></p>
+<p align="center"><img src="assets/board-20261210122928.svg" width="400" alt="The shared chess game on this profile, black to move"></p>
 
 **Open chess.** Anyone can make the next move, and everyone shares one game.
 

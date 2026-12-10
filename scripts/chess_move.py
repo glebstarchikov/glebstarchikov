@@ -27,7 +27,7 @@ import chess.svg
 ROOT = Path(__file__).resolve().parent.parent
 GAME = ROOT / "chess" / "game.pgn"
 ARCHIVE = ROOT / "chess" / "games"
-BOARD = ROOT / "assets" / "board.svg"
+ASSETS = ROOT / "assets"
 README = ROOT / "README.md"
 REPO = os.environ.get("GITHUB_REPOSITORY", "glebstarchikov/glebstarchikov")
 OWNER = REPO.split("/")[0]
@@ -184,19 +184,22 @@ def draw(game: chess.pgn.Game) -> None:
     last = board.peek() if board.move_stack else None
     check = board.king(board.turn) if board.is_check() else None
     svg = chess.svg.board(board, lastmove=last, check=check, size=400, coordinates=True, colors=COLORS)
-    BOARD.parent.mkdir(parents=True, exist_ok=True)
-    BOARD.write_text(svg)
+    # GitHub's file server keeps a file for up to five minutes and ignores anything after
+    # a "?" in its address, so a board under one name would show the position before the
+    # last move beside the new list of moves. Each drawing gets a file of its own instead,
+    # and the one before it is deleted.
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    for old in ASSETS.glob("board*.svg"):
+        old.unlink()
+    name = "board-" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S") + ".svg"
+    (ASSETS / name).write_text(svg)
 
     turn = side(board).capitalize()
     number = board.fullmove_number
     check_note = " The king is in check." if board.is_check() else ""
     # The folder exists once a game has finished; until then a link to it would lead nowhere.
     kept = 'Finished games are kept in <a href="chess/games">chess/games</a>. ' if ARCHIVE.exists() else ""
-    # GitHub keeps a picture for up to five minutes under the same address, which would show
-    # the board before the last move beside the new list of moves. So each drawing gets an
-    # address of its own: the same file, with the time it was drawn added to the address.
-    stamp = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
-    src = f"https://raw.githubusercontent.com/{REPO}/main/assets/board.svg?v={stamp}"
+    src = "assets/" + name
     README.write_text(f"""<p align="center"><img src="{src}" width="400" alt="The shared chess game on this profile, {side(board)} to move"></p>
 
 **Open chess.** Anyone can make the next move, and everyone shares one game.
