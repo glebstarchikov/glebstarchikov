@@ -10,6 +10,7 @@ python scripts/chess_move.py           # in the workflow: reads open issues with
 python scripts/chess_move.py --redraw  # redraws the board and README from the saved game
 python scripts/chess_move.py --try "Chess: Move E2 to E4" @someone   # local test, no GitHub
 """
+import hashlib
 import json
 import os
 import re
@@ -148,7 +149,7 @@ def finish_if_over(game: chess.pgn.Game) -> chess.pgn.Game:
 # Drawing ----------------------------------------------------------------------
 
 def issue_link(title: str) -> str:
-    body = "Just press Submit new issue. The title is your move, so leave it as it is."
+    body = "Press Create. The title is your move, so leave it as it is."
     return f"https://github.com/{REPO}/issues/new?" + urlencode({"title": title, "body": body})
 
 
@@ -186,12 +187,16 @@ def draw(game: chess.pgn.Game) -> None:
     svg = chess.svg.board(board, lastmove=last, check=check, size=400, coordinates=True, colors=COLORS)
     # GitHub's file server keeps a file for up to five minutes and ignores anything after
     # a "?" in its address, so a board under one name would show the position before the
-    # last move beside the new list of moves. Each drawing gets a file of its own instead,
-    # and the one before it is deleted.
+    # last move beside the new list of moves. Each position gets a file of its own instead,
+    # and the one before it is deleted. The name comes from the position and the game, so a
+    # refused move, which changes nothing, leaves the same file and nothing to commit.
+    games = len(list(ARCHIVE.glob("*.pgn"))) if ARCHIVE.exists() else 0
+    key = f"{board.fen()} {game.headers.get('Date', '')} {games}"
+    name = f"board-{hashlib.sha1(key.encode()).hexdigest()[:10]}.svg"
     ASSETS.mkdir(parents=True, exist_ok=True)
     for old in ASSETS.glob("board*.svg"):
-        old.unlink()
-    name = "board-" + datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S") + ".svg"
+        if old.name != name:
+            old.unlink()
     (ASSETS / name).write_text(svg)
 
     turn = side(board).capitalize()
@@ -204,7 +209,7 @@ def draw(game: chess.pgn.Game) -> None:
 
 **Open chess.** Anyone can make the next move, and everyone shares one game.
 
-**{turn} to move**, move {number}.{check_note} Pick a piece and a square below. GitHub opens an issue with your move: press Submit, and the board moves within a minute.
+**{turn} to move**, move {number}.{check_note} Pick a piece and a square below. GitHub opens an issue with your move: press Create, and the board moves within a minute.
 
 {moves_table(board)}
 
